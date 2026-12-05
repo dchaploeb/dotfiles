@@ -29,8 +29,7 @@ fi
 if [ -d "$HOME/code/mdb/coop-scripts" ] ; then
     PATH="$HOME/code/mdb/coop-scripts:$PATH"
 fi
-
-if [ -n "$PS1" ] && [ -d "$HOME/chezmoi/.git" ]; then
+if [ -n "$PS1" ] && [ -d "$HOME/chezmoi/.git" ] && [ -z "${BASH_EXECUTION_STRING-}" ]; then
     (
         cd "$HOME/chezmoi"
         if git pull; then

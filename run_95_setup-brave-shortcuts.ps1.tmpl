@@ -10,7 +10,8 @@
 
 param (
     [string]$ShortcutDir = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Custom Web Apps",
-    [string]$IconCacheDir = "$env:LOCALAPPDATA\BraveShortcutIcons"
+    [string]$IconCacheDir = "$env:LOCALAPPDATA\BraveShortcutIcons",
+    [string]$LauncherScript = "$HOME\bin\Activate-OrLaunch.ps1"
 )
 
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -122,9 +123,36 @@ if (-not $folderName) {
 
 $WshShell = New-Object -ComObject WScript.Shell
 $shortcut = $WshShell.CreateShortcut($shortcutPath)
-$shortcut.TargetPath = $braveExe
-$shortcut.Arguments = "--profile-directory=""$folderName"" --app=$url"
-$shortcut.IconLocation = if (Test-Path $iconIco) { "$iconIco,0" } else { "$shortcut.TargetPath,0" }
+
+# The window-title regex is optional. Without it, keep the old direct-launch
+# behavior: matching merely on "brave" could select an unrelated app window.
+$windowTitle = '{{ if (index . "windowtitle") }}{{ .windowtitle | replace "'" "''" }}{{ end }}'
+$braveArgs = "--profile-directory=`"$folderName`" --app=$url"
+
+if ($windowTitle) {
+    if (-not (Test-Path $LauncherScript)) {
+        Write-Warning "Activate-OrLaunch not found at '$LauncherScript' for $name; keeping a direct Brave shortcut."
+        $shortcut.TargetPath = $braveExe
+        $shortcut.Arguments = $braveArgs
+    } else {
+        # EncodedCommand avoids fragile layers of quoting in Windows .lnk arguments.
+        # Only use trusted YAML entries: -Command is executable PowerShell text.
+        $escapedLauncher = $LauncherScript.Replace("'", "''")
+        $escapedBrave = $braveExe.Replace("'", "''")
+        $escapedArgs = $braveArgs.Replace("'", "''")
+        $escapedTitle = $windowTitle.Replace("'", "''")
+        $launchCommand = "Start-Process -FilePath '$escapedBrave' -ArgumentList '$escapedArgs'"
+        $escapedCommand = $launchCommand.Replace("'", "''")
+        $script = "& '$escapedLauncher' -ProcessName 'brave' -WindowTitle '$escapedTitle' -Command '$escapedCommand'"
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
+        $shortcut.TargetPath = Join-Path $PSHOME 'powershell.exe'
+        $shortcut.Arguments = "-NoProfile -WindowStyle Normal -EncodedCommand $encoded"
+    }
+} else {
+    $shortcut.TargetPath = $braveExe
+    $shortcut.Arguments = $braveArgs
+}
+$shortcut.IconLocation = if (Test-Path $iconIco) { "$iconIco,0" } else { "$braveExe,0" }
 $shortcut.Save()
 Write-Output "Created/updated shortcut: $name"
 Write-Output "Icon was used from $($shortcut.IconLocation)"

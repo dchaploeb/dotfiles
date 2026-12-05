@@ -3,26 +3,15 @@ brave_apps:
   url: https://calendar.google.com
   iconurl: https://images.icon-icons.com/2631/PNG/512/google_calendar_new_logo_icon_159141.png
   profile: Personal
+  windowtitle: "Google Calendar"  # Example; verify against the actual window title
 - name: Mnemo
   url: https://chat.openai.com
   profile: Personal
-- name: ClickUp
-  url: https://app.clickup.com/
-  profile: WW
+  # windowtitle: "ChatGPT"  # Not reliable: title changes with the chat
 - name: Proton Mail
   url: https://mail.proton.me
   profile: Personal
-- name: Google Chat
-  url: https://chat.google.com
-  profile: Personal 
-- name: WW Email
-  url: https://mail.google.com/
-  icondomain: https://weaversway.coop
-  profile: WW
-- name: WW Automate
-  url: https://weaversway.hostedrmm.com/automate
-  profile: WW
-  iconurl: https://weaversway.hostedrmm.com/automate/favicon.ico
+  windowtitle: '\| Proton Mail'
 - name: Home Assistant
   url: https://localhost:8123
   profile: Personal
